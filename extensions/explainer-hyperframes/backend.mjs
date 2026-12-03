@@ -1,3 +1,4 @@
+import {narrationTimeline} from "./narration-timeline.mjs";
 import {sceneContract} from "./scene-contract.mjs";
 
 function fail(code,message){throw Object.assign(new Error(message),{code});}
@@ -28,10 +29,11 @@ function renderPlan(engine,stage,shot){
 
 export async function activate(){
   return {async tool(name,args,ctx){
-    if(name!=="workflow"&&name!=="scene-contract") fail("unknown-tool","Unknown explainer tool.");
+    if(name!=="workflow"&&name!=="scene-contract"&&name!=="narration-timeline") fail("unknown-tool","Unknown explainer tool.");
     if(!ctx?.project||!ctx.directory) fail("no-project","Open a dedicated explainer project first.");
     if(ctx.signal?.aborted) fail("canceled","Invocation canceled.");
     if(name==="scene-contract") return sceneContract(args?.manifest);
+    if(name==="narration-timeline") return narrationTimeline(args?.manifest);
     if(args?.stage!=="check"&&args?.stage!=="render") fail("invalid-stage","Stage must be check or render.");
     const shot=args.shot===undefined?"default":args.shot;
     if(typeof shot!=="string"||!/^[a-z][a-z0-9-]{0,47}$/.test(shot)||/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/.test(shot)) fail("invalid-shot","Shot must be a safe lowercase slug.");
