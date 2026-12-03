@@ -57,7 +57,17 @@ function transition(r,args,person=false){
 
 function assemblyPlan(p,preview){
  const [w,h]=p.aspect==="16:9"?[1920,1080]:[1080,1920];
- return {status:"not-executed",workingDirectory:".",preconditions:["All shot MP4s must exist and be independently probed; require exact planned FPS, frame count, dimensions, H.264 yuv420p and AAC 48 kHz stereo, with audio/video durations agreeing within one frame.","Each production shot must already include its verified narration; never truncate narration to fit provisional frame counts. Revise plan and start new run if durations disagree.","Verify real paths, no symlinks, new output path and local FFmpeg/ffprobe executables."],concatFile:"explainer/production/concat.txt",concatText:preview.shots.map(s=>`file '${s.id}.mp4'`).join("\n")+"\n",expected:{width:w,height:h,fps:p.fps,frames:preview.frames},commands:[["ffmpeg","-n","-f","concat","-safe","1","-i","explainer/production/concat.txt","-map","0:v:0","-map","0:a:0","-c","copy","-movflags","+faststart","explainer/production/final.mp4"],["ffprobe","-v","error","-count_frames","-show_streams","-show_format","-of","json","explainer/production/final.mp4"]],output:"explainer/production/final.mp4",probeEvidence:"explainer/evidence/final-probe.json"};
+ const inputs=[],filters=[],labels=[];
+ for(const [i,s] of preview.shots.entries()){
+  const frames=s.endFrameExclusive-s.startFrame;
+  const samples=frames*48000/p.fps;
+  inputs.push("-i",`explainer/production/${s.id}.mp4`);
+  filters.push(`[${i}:v]setpts=PTS-STARTPTS[v${i}]`,`[${i}:a]asetpts=PTS-STARTPTS,apad=whole_len=${samples},atrim=end_sample=${samples},asetpts=N/SR/TB[a${i}]`);
+  labels.push(`[v${i}][a${i}]`);
+ }
+ filters.push(`${labels.join("")}concat=n=${preview.shots.length}:v=1:a=1[v][a]`);
+ const filterFile="explainer/production/assembly-filter.txt";
+ return {status:"not-executed",workingDirectory:".",preconditions:["Independently probe each shot and require exact planned FPS, frame count, dimensions, H.264 yuv420p and AAC 48 kHz stereo; audio/video durations and start offsets must agree within one frame.","Verify narration is present and complete. Never truncate narration; revise the plan if it exceeds planned frames. The sample trim/pad only corrects codec boundary padding or silence.","Verify all real paths and trusted local binaries; refuse symlinks and existing filter/output files. Write filterText to filterFile as UTF-8 before running."],filterFile,filterText:filters.join(";\n")+"\n",expected:{width:w,height:h,fps:p.fps,frames:preview.frames},commands:[["ffmpeg","-nostdin","-n",...inputs,"-filter_complex_script",filterFile,"-map","[v]","-map","[a]","-r",String(p.fps),"-c:v","libx264","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-ac","2","-movflags","+faststart","explainer/production/final.mp4"],["ffprobe","-v","error","-count_frames","-show_streams","-show_format","-of","json","explainer/production/final.mp4"]],output:"explainer/production/final.mp4",probeEvidence:"explainer/evidence/final-probe.json"};
 }
 
 function reviewPacket(r,p){
