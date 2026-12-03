@@ -103,7 +103,7 @@ def verify(root, packet, ffprobe, ffmpeg):
     fps = p["fps"]
     shots = p["shots"]
     require(isinstance(shots, list) and 0 < len(shots) <= 200, "Invalid shots")
-    require(all(slug(s["id"]) and type(s["frames"]) is int and 0 < s["frames"] <= 600 * fps for s in shots), "Invalid shot")
+    require(all(slug(s["id"]) and s["id"] != "final" and type(s["frames"]) is int and 0 < s["frames"] <= 600 * fps for s in shots), "Invalid shot")
     require(len({s["id"] for s in shots}) == len(shots) and sum(s["frames"] for s in shots) <= 3600 * fps, "Invalid shot timeline")
     expected = {"explainer/evidence/research.json", "explainer/evidence/script.json", "explainer/production/final.mp4", "explainer/evidence/final-probe.json"}
     for s in shots:
