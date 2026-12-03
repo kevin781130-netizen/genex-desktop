@@ -1,0 +1,18 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {parseStudioProject,studioPreview,studioAction} from "./studio-project.mjs";
+const p={"version":1,"type":"explainer","topic":"AI","audience":"general","language":"zh-TW","fps":30,"aspect":"16:9","researchNotes":"","script":"hello","sources":[{"id":"ref1","title":"Paper","url":"https://example.org","claim":"example"}],"shots":[{"id":"s1","kind":"math","engine":"auto","frames":60,"visual":"diagram","narration":"hello","sourceIds":["ref1"]},{"id":"s2","kind":"3d","engine":"blender","frames":30,"visual":"model","narration":"world","sourceIds":["ref1"]}]};
+test("timeline",()=>{const r=studioPreview(parseStudioProject(JSON.stringify(p)));assert.equal(r.frames,90);assert.equal(r.shots[0].engine,"manim");assert.equal(r.shots[1].startFrame,60);assert.equal(r.verified,false);});
+test("empty draft",()=>assert.equal(studioPreview(parseStudioProject(JSON.stringify({...p,script:"",sources:[],shots:[]}))).missing.length,3));
+test("invalid topic",()=>{const x=structuredClone(p);(x=>x.topic="")(x);assert.throws(()=>parseStudioProject(JSON.stringify(x)),{code:"invalid-studio-project"});});
+test("invalid FPS",()=>{const x=structuredClone(p);(x=>x.fps=0)(x);assert.throws(()=>parseStudioProject(JSON.stringify(x)),{code:"invalid-studio-project"});});
+test("unsafe id",()=>{const x=structuredClone(p);(x=>x.shots[0].id="../a")(x);assert.throws(()=>parseStudioProject(JSON.stringify(x)),{code:"invalid-studio-project"});});
+test("duplicate id",()=>{const x=structuredClone(p);(x=>x.shots[1].id="s1")(x);assert.throws(()=>parseStudioProject(JSON.stringify(x)),{code:"invalid-studio-project"});});
+test("invalid source",()=>{const x=structuredClone(p);(x=>x.sources[0].url="javascript:alert(1)")(x);assert.throws(()=>parseStudioProject(JSON.stringify(x)),{code:"invalid-studio-project"});});
+test("credentials",()=>{const x=structuredClone(p);(x=>x.sources[0].url="https://user@host.com")(x);assert.throws(()=>parseStudioProject(JSON.stringify(x)),{code:"invalid-studio-project"});});
+test("missing source",()=>{const x=structuredClone(p);(x=>x.sources=[])(x);assert.throws(()=>parseStudioProject(JSON.stringify(x)),{code:"invalid-studio-project"});});
+test("invalid frame",()=>{const x=structuredClone(p);(x=>x.shots[0].frames=0)(x);assert.throws(()=>parseStudioProject(JSON.stringify(x)),{code:"invalid-studio-project"});});
+test("unknown engine",()=>{const x=structuredClone(p);(x=>x.shots[0].engine="bad")(x);assert.throws(()=>parseStudioProject(JSON.stringify(x)),{code:"invalid-studio-project"});});
+test("wrong type",()=>{const x=structuredClone(p);(x=>x.type="game")(x);assert.throws(()=>parseStudioProject(JSON.stringify(x)),{code:"invalid-studio-project"});});
+test("duplicate ref",()=>{const x=structuredClone(p);(x=>x.sources.push(x.sources[0]))(x);assert.throws(()=>parseStudioProject(JSON.stringify(x)),{code:"invalid-studio-project"});});
+test("actions",async()=>{let writes=0;const ctx={project:"p",directory:"/p",signal:{aborted:false},host:async(method,args)=>{assert.equal(args.path,"explainer-project.json");if(method==="project.read")return JSON.stringify(p);assert.equal(method,"project.write");writes++;return {file:args.path};}};const manifest=JSON.stringify(p);assert.equal((await studioAction("studio-preview",{manifest},ctx)).preview.frames,90);await assert.rejects(studioAction("studio-save",{manifest},ctx),{code:"dedicated-required"});assert.equal(writes,0);assert.equal((await studioAction("studio-save",{manifest,dedicated:true},ctx)).saved,true);assert.equal(writes,1);assert.equal((await studioAction("studio-load",{},ctx)).project.topic,p.topic);});
