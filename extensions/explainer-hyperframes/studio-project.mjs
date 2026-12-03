@@ -16,7 +16,7 @@ export function parseStudioProject(raw){
  const refs=new Set(sources.map(s=>s.id));if(refs.size!==sources.length)bad("Duplicate source ID.");
  const ids=new Set();let frames=0;
  const shots=p.shots.map(s=>{
- if(!s||!slug(s.id)||ids.has(s.id)||!["general","math","physics","algorithm","data","motion-2d","3d"].includes(s.kind)||!["auto","hyperframes","manim","motion-canvas","threejs","blender","godot"].includes(s.engine)||!Number.isSafeInteger(s.frames)||s.frames<1||s.frames>p.fps*600||!str(s.visual,4000,true)||!str(s.narration,5000)||!Array.isArray(s.sourceIds)||s.sourceIds.length>100||s.sourceIds.some(i=>!refs.has(i))||new Set(s.sourceIds).size!==s.sourceIds.length)bad("Invalid shot, duplicate ID, or missing source reference.");
+ if(!s||!slug(s.id)||s.id==="final"||ids.has(s.id)||!["general","math","physics","algorithm","data","motion-2d","3d"].includes(s.kind)||!["auto","hyperframes","manim","motion-canvas","threejs","blender","godot"].includes(s.engine)||!Number.isSafeInteger(s.frames)||s.frames<1||s.frames>p.fps*600||!str(s.visual,4000,true)||!str(s.narration,5000)||!Array.isArray(s.sourceIds)||s.sourceIds.length>100||s.sourceIds.some(i=>!refs.has(i))||new Set(s.sourceIds).size!==s.sourceIds.length)bad("Invalid shot, duplicate ID, or missing source reference.");
  ids.add(s.id);frames+=s.frames;return {id:s.id,kind:s.kind,engine:s.engine,frames:s.frames,visual:s.visual,narration:s.narration,sourceIds:s.sourceIds};});
  if(frames>p.fps*3600)bad("Timeline exceeds one hour.");
  return {version:1,type:"explainer",topic:p.topic,audience:p.audience,language:p.language,fps:p.fps,aspect:p.aspect,researchNotes:p.researchNotes,script:p.script,sources,shots};
