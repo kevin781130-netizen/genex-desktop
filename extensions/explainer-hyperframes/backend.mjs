@@ -1,3 +1,4 @@
+import {production} from "./production.mjs";
 import {studioAction} from "./studio-project.mjs";
 import {narrationTimeline} from "./narration-timeline.mjs";
 import {sceneContract} from "./scene-contract.mjs";
@@ -29,10 +30,11 @@ function renderPlan(engine,stage,shot){
 }
 
 export async function activate(){
-  return {async action(name,args,ctx){return studioAction(name,args,ctx);},async tool(name,args,ctx){
-    if(name!=="workflow"&&name!=="scene-contract"&&name!=="narration-timeline") fail("unknown-tool","Unknown explainer tool.");
+  return {async action(name,args,ctx){if(name==="production-create") return production("create",args,ctx,true);if(name==="production-status") return production("status",args,ctx,true);if(name==="production-retry") return production("update",{...args,operation:"retry"},ctx,true);if(name==="production-cancel") return production("update",{...args,operation:"cancel"},ctx,true);return studioAction(name,args,ctx);},async tool(name,args,ctx){
+    if(name!=="workflow"&&name!=="scene-contract"&&name!=="narration-timeline"&&name!=="production") fail("unknown-tool","Unknown explainer tool.");
     if(!ctx?.project||!ctx.directory) fail("no-project","Open a dedicated explainer project first.");
     if(ctx.signal?.aborted) fail("canceled","Invocation canceled.");
+    if(name==="production") return production(args?.command,args,ctx);
     if(name==="scene-contract") return sceneContract(args?.manifest);
     if(name==="narration-timeline") return narrationTimeline(args?.manifest);
     if(args?.stage!=="check"&&args?.stage!=="render") fail("invalid-stage","Stage must be check or render.");
