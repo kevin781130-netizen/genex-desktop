@@ -1,10 +1,10 @@
 {
   "apiVersion": 2,
   "id": "explainer-hyperframes",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "name": "Explainer Render Adapter",
   "publisher": "Genex fork",
-  "description": "Agent-directed local HyperFrames, Manim and Motion Canvas render plans. Does not launch renderers.",
+  "description": "Agent-directed local explainer render plans and portable 3D scene contracts. Does not launch renderers.",
   "backend": "backend.mjs",
   "capabilities": [],
   "tools": [
@@ -35,12 +35,28 @@
           "stage"
         ]
       }
+    },
+    {
+      "name": "scene-contract",
+      "description": "Validate a version 1 GLB asset, shot timeline and camera exchange manifest for Three.js, Blender or Godot. No files are read or written and no engine runs.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "manifest": {
+            "type": "string",
+            "description": "JSON string: version=1, shot, fps, frames, renderer (threejs/blender/godot), assets [{id,sourceEngine,sha256,animation? {clip,startFrame,endFrameExclusive,sourceOffsetSeconds}}], camera [{frame,position:[x,y,z],target:[x,y,z],up:[x,y,z],verticalFovDegrees}]. Canonical glTF Y-up meters; camera covers first/last frame."
+          }
+        },
+        "required": [
+          "manifest"
+        ]
+      }
     }
   ],
   "skills": [
     {
       "name": "local-explainer",
-      "text": "Use only for an explicitly requested explainer video in a dedicated explainer project. Call explainer-hyperframes__workflow with stage check or render, optional engine, kind and a unique shot slug. Auto routes math and physics to Manim, algorithm and motion-2d to Motion Canvas, and general/data to HyperFrames; explicit engine overrides routing. The response is a plan, not execution. Keep existing drama/game projects intact. Use the returned project-relative workingDirectory; create new shot directories only within the dedicated explainer project. For Manim provide scene.py exporting ExplainerScene. For Motion Canvas provide an existing local project with the FFmpeg exporter configured; use the official browser editor export workflow, not an invented render CLI. HyperFrames keeps the original explainer directory. Verify real paths and local installed executables; reject symlinks, existing output, or unreviewed scripts. Execute through Genex's existing process sandbox using argv, not a shell string. Stop on any failed command. No automatic installation, cloud services, or publishing. For render, verify a single newly created final MP4, excluding temporary and partial clips; report actual video path, duration, streams and visual samples. A separate reviewer checks facts, pacing, layout and legibility. Three.js, Blender and Godot rendered assets may be imported, without modifying their projects. No Claude API required."
+      "text": "Use only for an explicitly requested explainer video in a dedicated explainer project. Call explainer-hyperframes__workflow with stage check or render, optional engine, kind and a unique shot slug. Auto routes math and physics to Manim, algorithm and motion-2d to Motion Canvas, and general/data to HyperFrames; explicit engine overrides routing. The response is a plan, not execution. Keep existing drama/game projects intact. Use the returned project-relative workingDirectory; create new shot directories only within the dedicated explainer project. For Manim provide scene.py exporting ExplainerScene. For Motion Canvas provide an existing local project with the FFmpeg exporter configured; use the official browser editor export workflow, not an invented render CLI. HyperFrames keeps the original explainer directory. Verify real paths and local installed executables; reject symlinks, existing output, or unreviewed scripts. Execute through Genex's existing process sandbox using argv, not a shell string. Stop on any failed command. No automatic installation, cloud services, or publishing. For render, verify a single newly created final MP4, excluding temporary and partial clips; report actual video path, duration, streams and visual samples. A separate reviewer checks facts, pacing, layout and legibility. Three.js, Blender and Godot rendered assets may be imported, without modifying their projects. No Claude API required. For existing 3D assets call explainer-hyperframes__scene-contract first. Use copied, self-contained GLB 2.0 under explainer/assets, canonical glTF right-handed Y-up meters, declared SHA-256, integer frame timeline, and explicit camera keys. Blender camera vectors are converted to Z-up; do not apply the conversion twice to imported GLB assets. Validate actual files and all requiredChecks separately; contract validation is never a rendered result. Use renderer-native interpolation, inspect intermediate frames, and import only a verified MP4 into the explainer timeline. Do not open or mutate source game/drama projects."
     }
   ]
 }
