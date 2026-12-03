@@ -60,6 +60,14 @@ function assemblyPlan(p,preview){
  return {status:"not-executed",workingDirectory:".",preconditions:["All shot MP4s must exist and be independently probed; require exact planned FPS, frame count, dimensions, H.264 yuv420p and AAC 48 kHz stereo, with audio/video durations agreeing within one frame.","Each production shot must already include its verified narration; never truncate narration to fit provisional frame counts. Revise plan and start new run if durations disagree.","Verify real paths, no symlinks, new output path and local FFmpeg/ffprobe executables."],concatFile:"explainer/production/concat.txt",concatText:preview.shots.map(s=>`file '${s.id}.mp4'`).join("\n")+"\n",expected:{width:w,height:h,fps:p.fps,frames:preview.frames},commands:[["ffmpeg","-n","-f","concat","-safe","1","-i","explainer/production/concat.txt","-map","0:v:0","-map","0:a:0","-c","copy","-movflags","+faststart","explainer/production/final.mp4"],["ffprobe","-v","error","-count_frames","-show_streams","-show_format","-of","json","explainer/production/final.mp4"]],output:"explainer/production/final.mp4",probeEvidence:"explainer/evidence/final-probe.json"};
 }
 
+function reviewPacket(r,p){
+ if(r.state!=="awaiting-independent-review"||!r.tasks.length||r.tasks.some(t=>t.state!=="reported"))throw Object.assign(new Error("Production must report all tasks before independent review."),{code:"review-not-ready"});
+ const artifacts=r.tasks.flatMap(t=>t.evidence);
+ const expected=r.tasks.flatMap(t=>t.artifacts);
+ if(artifacts.length!==expected.length||new Set(expected).size!==expected.length||new Set(artifacts.map(a=>a.path)).size!==artifacts.length||artifacts.some(a=>!expected.includes(a.path)||typeof a.sha256!=="string"||!/^[a-f0-9]{64}$/.test(a.sha256)||!Number.isSafeInteger(a.bytes)||a.bytes<=0))throw Object.assign(new Error("Incomplete or malformed artifact ledger."),{code:"invalid-review-evidence"});
+ return {version:1,state:r.state,runId:r.id,revision:r.revision,producer:{provider:r.provider,model:r.model},plan:p,artifacts,publishAllowed:false,reviewerInstructions:["Use a separately trusted checkout of verify-media.py, not a producer-modified copy.","Freeze or snapshot the reviewed files and compare the plan with the saved user-approved project.","Run the mechanical checks in a read-only environment and keep the output outside the producer workspace.","Vera or an independent reviewer must examine every source claim, visual accuracy, actual narration, semantic sync, subtitle placement, and rights.","Do not interpret mechanical-pass as publication approval. No publication capability is implemented."]};
+}
+
 export async function production(name,args,ctx,person=false){
  if(!ctx?.project||!ctx.directory)prodError("no-project","Open dedicated explainer project.");
  if(ctx.signal?.aborted)prodError("canceled","Invocation canceled.");
@@ -80,6 +88,7 @@ export async function production(name,args,ctx,person=false){
   const r=JSON.parse(JSON.stringify(stored));
   if(r.plan!==JSON.stringify(p))prodError("stale-plan","Saved project changed; create a fresh run. Existing evidence is not reusable automatically.");
   if(name==="status")return summary(r);
+  if(name==="review-packet")return reviewPacket(r,p);
   if(name==="assembly-plan"){
    const t=r.tasks.find(x=>x.state!=="reported");
    if(t?.id!=="assemble"||t.state!=="running")prodError("invalid-transition","Claim assembly after all previous tasks report.");
