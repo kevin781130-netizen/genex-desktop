@@ -1,3 +1,4 @@
+import {studioAction} from "./studio-project.mjs";
 import {narrationTimeline} from "./narration-timeline.mjs";
 import {sceneContract} from "./scene-contract.mjs";
 
@@ -28,7 +29,7 @@ function renderPlan(engine,stage,shot){
 }
 
 export async function activate(){
-  return {async tool(name,args,ctx){
+  return {async action(name,args,ctx){return studioAction(name,args,ctx);},async tool(name,args,ctx){
     if(name!=="workflow"&&name!=="scene-contract"&&name!=="narration-timeline") fail("unknown-tool","Unknown explainer tool.");
     if(!ctx?.project||!ctx.directory) fail("no-project","Open a dedicated explainer project first.");
     if(ctx.signal?.aborted) fail("canceled","Invocation canceled.");
