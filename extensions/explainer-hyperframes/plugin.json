@@ -1,0 +1,34 @@
+{
+  "apiVersion": 2,
+  "id": "explainer-hyperframes",
+  "version": "0.1.0",
+  "name": "Explainer HyperFrames",
+  "publisher": "Genex fork",
+  "description": "Agent-directed local HyperFrames workflow for isolated explainer projects. Returns commands; never launches a renderer itself.",
+  "backend": "backend.mjs",
+  "capabilities": [],
+  "tools": [
+    {
+      "name": "workflow",
+      "description": "Return a fixed local HyperFrames check or render command sequence for the current explainer project. Does not execute commands.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "description": "check or render"
+          }
+        },
+        "required": [
+          "stage"
+        ]
+      }
+    }
+  ],
+  "skills": [
+    {
+      "name": "local-explainer",
+      "text": "Use only for an explicitly requested explainer video in a dedicated explainer project. Do not change an existing game or drama project. Place the HyperFrames composition in the project's explainer/ folder; before writing check that the target is new or explicitly approved. Use explainer-hyperframes__workflow with stage check or render to get the fixed local CLI sequence. Execute each command only through the existing Genex agent process sandbox in explainer/, after checking real paths and verifying the installed CLI and its supported flags. If the runtime is missing, report it; never run npm install, npx auto-install, remote rendering, or publishing without approval. Stop on any nonzero exit. Refuse an existing output rather than overwrite. Report actual evidence, not a planned command as a completed render. For a successful render verify MP4 existence, duration, streams and visual samples. A separate reviewer must evaluate facts, pacing, layout and legibility. Three.js, Blender and Godot assets may be imported as offline rendered media; do not modify their projects. No Claude API is required by this workflow."
+    }
+  ]
+}
