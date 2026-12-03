@@ -1,22 +1,34 @@
 {
   "apiVersion": 2,
   "id": "explainer-hyperframes",
-  "version": "0.1.0",
-  "name": "Explainer HyperFrames",
+  "version": "0.2.0",
+  "name": "Explainer Render Adapter",
   "publisher": "Genex fork",
-  "description": "Agent-directed local HyperFrames workflow for isolated explainer projects. Returns commands; never launches a renderer itself.",
+  "description": "Agent-directed local HyperFrames, Manim and Motion Canvas render plans. Does not launch renderers.",
   "backend": "backend.mjs",
   "capabilities": [],
   "tools": [
     {
       "name": "workflow",
-      "description": "Return a fixed local HyperFrames check or render command sequence for the current explainer project. Does not execute commands.",
+      "description": "Select a local explainer renderer and return a fixed check or render plan. No commands are executed.",
       "parameters": {
         "type": "object",
         "properties": {
           "stage": {
             "type": "string",
             "description": "check or render"
+          },
+          "engine": {
+            "type": "string",
+            "description": "auto (default), hyperframes, manim, or motion-canvas"
+          },
+          "kind": {
+            "type": "string",
+            "description": "general (default), math, physics, algorithm, data, or motion-2d"
+          },
+          "shot": {
+            "type": "string",
+            "description": "Optional unique lowercase shot slug, defaults to default"
           }
         },
         "required": [
@@ -28,7 +40,7 @@
   "skills": [
     {
       "name": "local-explainer",
-      "text": "Use only for an explicitly requested explainer video in a dedicated explainer project. Do not change an existing game or drama project. Place the HyperFrames composition in the project's explainer/ folder; before writing check that the target is new or explicitly approved. Use explainer-hyperframes__workflow with stage check or render to get the fixed local CLI sequence. Execute each command only through the existing Genex agent process sandbox in explainer/, after checking real paths and verifying the installed CLI and its supported flags. If the runtime is missing, report it; never run npm install, npx auto-install, remote rendering, or publishing without approval. Stop on any nonzero exit. Refuse an existing output rather than overwrite. Report actual evidence, not a planned command as a completed render. For a successful render verify MP4 existence, duration, streams and visual samples. A separate reviewer must evaluate facts, pacing, layout and legibility. Three.js, Blender and Godot assets may be imported as offline rendered media; do not modify their projects. No Claude API is required by this workflow."
+      "text": "Use only for an explicitly requested explainer video in a dedicated explainer project. Call explainer-hyperframes__workflow with stage check or render, optional engine, kind and a unique shot slug. Auto routes math and physics to Manim, algorithm and motion-2d to Motion Canvas, and general/data to HyperFrames; explicit engine overrides routing. The response is a plan, not execution. Keep existing drama/game projects intact. Use the returned project-relative workingDirectory; create new shot directories only within the dedicated explainer project. For Manim provide scene.py exporting ExplainerScene. For Motion Canvas provide an existing local project with the FFmpeg exporter configured; use the official browser editor export workflow, not an invented render CLI. HyperFrames keeps the original explainer directory. Verify real paths and local installed executables; reject symlinks, existing output, or unreviewed scripts. Execute through Genex's existing process sandbox using argv, not a shell string. Stop on any failed command. No automatic installation, cloud services, or publishing. For render, verify a single newly created final MP4, excluding temporary and partial clips; report actual video path, duration, streams and visual samples. A separate reviewer checks facts, pacing, layout and legibility. Three.js, Blender and Godot rendered assets may be imported, without modifying their projects. No Claude API required."
     }
   ]
 }
